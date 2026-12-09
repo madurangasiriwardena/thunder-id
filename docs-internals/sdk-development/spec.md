@@ -1,7 +1,7 @@
 # SDK Development Specification
 
 - **Status:** Draft
-- **Version:** 0.17
+- **Version:** 0.18
 - **Related documents:**
   [threat-model.md](threat-model.md),
   [#5305](https://github.com/thunder-id/thunderid/issues/5305),
@@ -1214,6 +1214,19 @@ Requirements:
     expiry as translated outcomes.
 14. The components of an optional capability, verify attribute and the personal agent list and
     details, are required only of an SDK that ships that capability.
+15. When the server refuses an input on a flow step, it returns the step as `INCOMPLETE` with
+    `data.fieldErrors`, a list of entries that each carry the refused input's `identifier` and a
+    `message`. A component that renders a server-described flow step MUST show the first message
+    for each input with that input, in the platform's error style and as part of the input's
+    accessibility, and MUST keep the values the user typed on that step. The messages clear when
+    the user submits again or a flow starts or restarts, and an input's message clears when the
+    user edits that input. A message is resolved when it is shown, so it follows a language
+    change: a `{{ t(...) }}` or `{{ meta(...) }}` template is resolved as in other server text, a
+    message that is a translation key is translated from the bundle, and anything else shows as
+    written. The bundle carries the keys the server sends when a validation rule has no message
+    of its own (`validation.pattern.invalid`, `validation.minLength.invalid`, and
+    `validation.maxLength.invalid`) in every locale the SDK ships. The custom render receives the
+    resolved messages as `fieldErrors`, a map from input to message.
 
 #### Flow element identifiers
 
@@ -1249,7 +1262,9 @@ application override them without forking a component.
 4. Language selection MUST be persisted through the configured storage strategy, and an SDK
    that supports a URL parameter override MUST allow it to be disabled.
 5. Text rendered from a server response, such as a flow field label, is already localized by
-   the server and MUST NOT be translated again by the SDK.
+   the server and MUST NOT be translated again by the SDK. A server message that is a
+   translation key rather than text, such as a default validation message on a refused input,
+   is translated from the bundle (UI requirement 15).
 
 Theming follows the same shape. Components MUST honour the configured mode and direction, MUST
 accept partial token overrides without requiring a full theme object, and MUST be able to
@@ -2211,3 +2226,4 @@ without reverse engineering the product's API calls.
 | 0.15 | 2026-12-07 | Every capability of the server's API is now named and scoped (R13). The account surface gains `updateUserCredentials`, and optional operations are catalogued with canonical names and where each applies: silent sign-in, CIBA (`initiateCIBA`, `pollCIBA`), device authorization on the device side (`startDeviceAuthorization`, `pollDeviceAuthorization`) and the user side (`verifyDeviceCode`), pushed authorization requests, token introspection, passkeys, flow metadata, recovery and invitations, and platform attestation. Access evaluation (AuthZEN) added as an optional capability for server-side SDKs. Management operations cover groups by handle path, sharing policies and overlay rules for roles and flows, flow variables, the gateway master and its history, projects, authorization detail types, credential configurations (OpenID4VCI), presentation definitions (OpenID4VP), and client registrations (RFC 7591 and RFC 7592), with the OAuth error mapping and write-once secret rules registrations need, and per-segment encoding of path parameters. Group details and role details join the management components. The server APIs that are out of scope for SDKs are listed, and source is laid out under `api/{account,auth,management}` and `components/{auth,account,management,common}`. Organization operations replace the placeholder that kept them out of the surface ([#5625](https://github.com/thunder-id/thunderid/issues/5625), [#6302](https://github.com/thunder-id/thunderid/issues/6302)): `getAccessibleOrganizationUnits`, `getCurrentOrganizationUnit` (claims for display only), the `signIn` option `organizationUnitId` (the `/ou/{ouId}/oauth2/authorize` and `/ou/{ouId}/oauth2/token` routes in redirect mode, `ouId` on the flow start in embedded mode, and `ouId` on the backend `signIn` endpoint), `switchOrganizationUnit`, Resolve OU steps rendered from the server, and the `OrganizationUnitSwitcher` component (AC13.9 to AC13.13). Canonical names are stated for role and flow sharing policies and overlay rules, flow variables, groups by path, projects, authorization detail types, and the public `getSupportedAuthorizationDetailsTypes`. `RolePermissions` may edit a role's permissions. CIBA, device authorization, pushed authorization requests (`pushedAuthorizationRequests`), token introspection, and access evaluation are scoped to the platforms each applies to. The Admin sample (`management/admin`) replaces the B2B sample. The management group gains project, organization unit, and sharing policy components and a project switcher (UI requirements 11 and 12), and the auth group a device grant component (UI requirement 13). ThunderID's own features are built SDK first (R14): the Console, the Admin Console, and Gate reach the server through the SDKs, and an improvement to a `configure-*` package that has not moved onto the SDK yet lands in the SDK too, switching the view to the SDK component when the change is small. |
 | 0.16 | 2026-12-07 | Each SDK repository takes its own vulnerability reports: a `SECURITY.md` pointing to its Security Advisories page with private vulnerability reporting enabled, and the `handle-security-report` and `sdk-security-review` agent skills. |
 | 0.17 | 2026-12-07 | `baseUrl` is optional in redirect mode when `endpoints.wellKnown` names a standard OpenID Connect provider's discovery document, for sign-in without a ThunderID server (AC4.6c, AC4.6d). |
+| 0.18 | 2026-12-09 | Flow components show the server's field errors (`data.fieldErrors`) with the inputs they name, keep the typed values, and clear the messages on the next submit, on a new flow, and when an input is edited. A message is resolved when shown: templates are resolved, a translation key is translated, and the bundle carries the server's default validation keys (UI requirement 15). |
